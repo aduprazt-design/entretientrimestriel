@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Entretien de Développement — Alpineo</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+/* ── RESET ── */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+/* ── TOKENS ── */
+:root{
+  --bg:#F0F2F7;
+  --surface:#FFFFFF;
+  --surface2:#F8FAFC;
+  --border:#E2E8F0;
+  --border2:#CBD5E1;
+  --primary:#2563EB;
+  --primary-dim:#EFF6FF;
+  --text:#1E293B;
+  --text2:#475569;
+  --text3:#94A3B8;
+  --green:#059669;--green-bg:#ECFDF5;
+  --amber:#D97706;--amber-bg:#FFFBEB;
+  --red:#DC2626;--red-bg:#FEF2F2;
+  --blue-bg:#EFF6FF;
+  --r:8px;--r-lg:12px;
+  --sh:0 1px 3px rgba(0,0,0,.07),0 1px 2px rgba(0,0,0,.04);
+  --sh-md:0 4px 16px rgba(0,0,0,.09);
+  --fr:#1D9E75;--ch:#378ADD;--tx:#7C6EF5;
+}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.5;min-height:100vh}
+
+/* ── APP HEADER ── */
+.app-header{background:var(--surface);border-bottom:1px solid var(--border);padding:14px 24px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;box-shadow:var(--sh)}
+.app-brand{display:flex;flex-direction:column}
+.app-title{font-size:17px;font-weight:800;color:var(--primary);letter-spacing:-.025em}
+.app-sub{font-size:11px;color:var(--text3);margin-top:1px}
+.header-chips{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.meta-chip{display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border:1px solid var(--border);border-radius:100px;font-size:12px;font-weight:500;color:var(--text2);background:var(--surface2);white-space:nowrap}
+.meta-chip input,.meta-chip select{border:none;background:transparent;font-size:12px;color:inherit;font-weight:500;outline:none;cursor:pointer}
+
+/* ── TABS ── */
+.tabs-nav{background:var(--surface);border-bottom:1px solid var(--border);padding:0 24px;display:flex}
+.tab-btn{display:flex;align-items:center;gap:7px;padding:11px 16px;font-size:13px;font-weight:500;color:var(--text3);background:none;border:none;border-bottom:2px solid transparent;margin-bottom:-1px;cursor:pointer;transition:.15s;white-space:nowrap}
+.tab-btn:hover{color:var(--text2)}
+.tab-btn.active{color:var(--primary);border-bottom-color:var(--primary)}
+.tab-btn svg{opacity:.7}
+.tab-btn.active svg{opacity:1}
+
+/* ── MAIN ── */
+.main{max-width:1140px;margin:0 auto;padding:24px}
+.tab-panel{display:none}
+.tab-panel.active{display:block}
+
+/* ── CARD ── */
+.card{background:var(--surface);border-radius:var(--r-lg);border:1px solid var(--border);box-shadow:var(--sh)}
+.card-hd{padding:14px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:8px}
+.card-title{font-size:13px;font-weight:700;color:var(--text)}
+.card-body{padding:18px}
+
+/* ── BUTTONS ── */
+.btn{display:inline-flex;align-items:center;gap:5px;padding:7px 13px;border-radius:var(--r);font-size:12px;font-weight:600;cursor:pointer;border:none;transition:.15s;white-space:nowrap}
+.btn-primary{background:var(--primary);color:#fff}
+.btn-primary:hover{background:#1D4ED8}
+.btn-outline{background:var(--surface);color:var(--text2);border:1px solid var(--border2)}
+.btn-outline:hover{background:var(--surface2);color:var(--text)}
+.btn-ghost{background:transparent;color:var(--text3);border:1px solid transparent}
+.btn-ghost:hover{background:var(--surface2);color:var(--text2)}
+.btn-danger{background:var(--red-bg);color:var(--red);border:1px solid #FECACA}
+.btn-danger:hover{background:#FEE2E2}
+.export-bar{display:flex;gap:8px;justify-content:flex-end;margin-bottom:16px}
+
+/* ── FORM ── */
+.field-group{display:flex;flex-direction:column;gap:5px}
+.field-label{font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.06em}
+.field-input{padding:7px 11px;border:1px solid var(--border);border-radius:var(--r);font-size:13px;color:var(--text);background:var(--surface);transition:.15s;font-family:inherit;width:100%}
+.field-input:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px rgba(37,99,235,.1)}
+select.field-input{cursor:pointer;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6' fill='none' stroke='%2394A3B8' stroke-width='1.5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;padding-right:28px}
+textarea.field-input{resize:vertical;min-height:70px;line-height:1.5}
+
+/* ──────────────────────── */
+/* MATRIX                   */
+/* ──────────────────────── */
+.matrix-layout{display:grid;grid-template-columns:1fr 290px;gap:18px;align-items:start}
+.matrix-wrap{display:grid;grid-template-columns:26px 1fr;grid-template-rows:1fr 26px;gap:3px;height:560px}
+.axis-y-wrap{grid-row:1;grid-column:1;display:flex;align-items:center;justify-content:center}
+.axis-y-label{font-size:10px;font-weight:700;color:var(--text3);letter-spacing:.08em;text-transform:uppercase;writing-mode:vertical-rl;transform:rotate(180deg)}
+.matrix-grid{grid-row:1;grid-column:2;position:relative;border:1.5px solid var(--border2);border-radius:10px;overflow:hidden;cursor:crosshair;background:var(--surface)}
+.axis-x-wrap{grid-row:2;grid-column:2;display:flex;align-items:center;justify-content:center}
+.axis-x-label{font-size:10px;font-weight:700;color:var(--text3);letter-spacing:.08em;text-transform:uppercase}
+.axis-ends{display:flex;justify-content:space-between;padding:4px 4px 0 30px;font-size:10px;color:var(--text3)}
+/* Quadrants */
+.q{position:absolute;width:50%;height:50%}
+.q-bl{bottom:0;left:0;background:#FEE2E2}
+.q-br{bottom:0;right:0;background:#DBEAFE}
+.q-tl{top:0;left:0;background:#FEF3C7}
+.q-tr{top:0;right:0;background:#D1FAE5}
+.q-lbl{position:absolute;bottom:8px;left:10px;right:10px;font-size:9px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+.q-bl .q-lbl{color:#B91C1C}
+.q-br .q-lbl{color:#1D4ED8}
+.q-tl .q-lbl{color:#B45309}
+.q-tr .q-lbl{color:#047857}
+.q-desc{font-size:8px;font-weight:400;letter-spacing:0;text-transform:none;display:block;margin-top:1px}
+/* Dividers */
+.mdiv-h{position:absolute;width:100%;height:1.5px;background:var(--border2);top:50%;left:0;z-index:1}
+.mdiv-v{position:absolute;height:100%;width:1.5px;background:var(--border2);left:50%;top:0;z-index:1}
+/* Skill labels on axes */
+.axis-tick-high{position:absolute;font-size:9px;color:var(--text3);font-weight:600}
+.tick-will-low{bottom:4px;left:4px}
+.tick-will-high{bottom:4px;right:6px}
+.tick-skill-low{bottom:4px;left:50%;transform:translateX(-50%);font-size:8px;color:var(--text3)}
+.tick-skill-high{top:4px;left:50%;transform:translateX(-50%);font-size:8px;color:var(--text3)}
+/* Bubbles */
+.bubble{position:absolute;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:8px;font-weight:800;color:#fff;cursor:grab;border:2.5px solid rgba(255,255,255,.6);box-shadow:0 2px 8px rgba(0,0,0,.2);z-index:10;transform:translate(-50%,-50%);transition:box-shadow .1s,transform .1s;user-select:none;letter-spacing:.02em}
+.bubble:hover{transform:translate(-50%,-50%) scale(1.2);box-shadow:0 4px 14px rgba(0,0,0,.25);z-index:20}
+.bubble:active{cursor:grabbing}
+.bubble.fr{background:var(--fr)}
+.bubble.ch{background:var(--ch)}
+.bubble.tx{background:var(--tx)}
+/* Tooltip */
+.btip{position:absolute;background:var(--text);color:#fff;font-size:11px;padding:7px 10px;border-radius:7px;white-space:nowrap;z-index:200;pointer-events:none;transform:translate(-50%,-100%);margin-top:-10px;line-height:1.4}
+.btip::after{content:'';position:absolute;top:100%;left:50%;transform:translateX(-50%);border:5px solid transparent;border-top-color:var(--text)}
+/* Sidebar */
+.matrix-sidebar{display:flex;flex-direction:column;gap:12px}
+.legend-item{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--text2)}
+.leg-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.q-legend-row{display:flex;align-items:center;gap:7px;font-size:11px;color:var(--text2);padding:3px 0}
+.q-swatch{width:14px;height:14px;border-radius:3px;flex-shrink:0}
+/* Comp list */
+.comp-item{display:flex;align-items:center;gap:7px;padding:6px 8px;border-radius:7px;font-size:11px;transition:.1s;cursor:default}
+.comp-item:hover{background:var(--surface2)}
+.comp-code-dot{width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:8px;font-weight:800;color:#fff;flex-shrink:0}
+.comp-item-name{flex:1;color:var(--text);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.comp-item-score{font-size:10px;font-weight:600;color:var(--text3);flex-shrink:0}
+.comp-actions{display:flex;gap:2px;flex-shrink:0}
+/* Trim chips */
+.trim-chips{display:flex;gap:5px}
+.trim-chip{padding:4px 11px;border-radius:100px;border:1px solid var(--border);font-size:11px;font-weight:600;cursor:pointer;background:var(--surface);color:var(--text2);transition:.15s}
+.trim-chip.active{background:var(--primary);border-color:var(--primary);color:#fff}
+
+/* ──────────────────────── */
+/* QUESTIONNAIRE            */
+/* ──────────────────────── */
+.q-meta-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:18px}
+.obj-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);margin-bottom:10px;overflow:hidden;transition:.15s}
+.obj-card:hover{box-shadow:var(--sh-md)}
+.obj-card-hd{padding:13px 16px;display:flex;align-items:center;gap:10px;cursor:pointer;user-select:none}
+.obj-num{width:24px;height:24px;border-radius:50%;background:var(--primary);color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.obj-title{flex:1;font-size:13px;font-weight:600;color:var(--text)}
+.obj-cat{font-size:10px;color:var(--text3);background:var(--surface2);padding:2px 8px;border-radius:100px;border:1px solid var(--border);white-space:nowrap}
+.status-badge{padding:3px 9px;border-radius:100px;font-size:11px;font-weight:700;white-space:nowrap}
+.s-atteint{background:var(--green-bg);color:var(--green)}
+.s-en-cours{background:#FFF7ED;color:#C2410C}
+.s-partiel{background:var(--amber-bg);color:var(--amber)}
+.s-non-atteint{background:var(--red-bg);color:var(--red)}
+.s-nouveau{background:var(--blue-bg);color:var(--primary)}
+.obj-chevron{font-size:11px;color:var(--text3);transition:.2s;flex-shrink:0}
+.obj-card.open .obj-chevron{transform:rotate(180deg)}
+.obj-body{display:none;border-top:1px solid var(--border)}
+.obj-card.open .obj-body{display:block}
+.obj-status-row{padding:9px 16px;background:var(--surface2);display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.obj-section{padding:12px 16px;border-bottom:1px solid var(--border)}
+.obj-section:last-child{border-bottom:none}
+.obj-sec-label{font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:7px;display:flex;align-items:center;gap:5px}
+.obj-grid2{display:grid;grid-template-columns:1fr 160px;gap:10px}
+
+/* ──────────────────────── */
+/* SYNTHESIS                */
+/* ──────────────────────── */
+.kpi-row{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:18px}
+.kpi-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:14px 16px;text-align:center;box-shadow:var(--sh)}
+.kpi-val{font-size:32px;font-weight:800;line-height:1;margin-bottom:3px}
+.kpi-lbl{font-size:10px;color:var(--text3);font-weight:700;text-transform:uppercase;letter-spacing:.06em}
+.synth-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.synth-full{grid-column:1/-1}
+.obj-sum-row{display:flex;align-items:flex-start;gap:8px;padding:8px 0;border-bottom:1px solid var(--border);font-size:12px}
+.obj-sum-row:last-child{border-bottom:none}
+.obj-sum-num{width:18px;font-size:11px;font-weight:700;color:var(--text3);flex-shrink:0;padding-top:1px}
+.obj-sum-title{flex:1;font-weight:500;color:var(--text)}
+.radar-wrap{position:relative;height:270px}
+.action-item{display:flex;align-items:flex-start;gap:9px;padding:9px 0;border-bottom:1px solid var(--border);font-size:12px}
+.action-item:last-child{border-bottom:none}
+.action-bullet{width:6px;height:6px;border-radius:50%;background:var(--primary);margin-top:4px;flex-shrink:0}
+.notes-area{width:100%;border:1px solid var(--border);border-radius:var(--r);padding:10px 12px;font-size:13px;font-family:inherit;resize:vertical;min-height:90px;color:var(--text)}
+.notes-area:focus{outline:none;border-color:var(--primary)}
+.sec-title{font-size:12px;font-weight:700;color:var(--text);margin-bottom:10px;padding-bottom:7px;border-bottom:2px solid var(--border)}
+
+/* ──────────────────────── */
+/* MODAL                    */
+/* ──────────────────────── */
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:1000;align-items:center;justify-content:center}
+.modal-bg.open{display:flex}
+.modal{background:var(--surface);border-radius:var(--r-lg);width:460px;max-width:95vw;padding:24px;box-shadow:0 24px 64px rgba(0,0,0,.22)}
+.modal-title{font-size:16px;font-weight:800;color:var(--text);margin-bottom:16px}
+.modal-grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.modal-footer{display:flex;gap:8px;justify-content:flex-end;margin-top:20px;padding-top:16px;border-top:1px solid var(--border)}
+.range-wrap{display:flex;flex-direction:column;gap:4px}
+.range-ends{display:flex;justify-content:space-between;font-size:10px;color:var(--text3)}
+.range-val{font-size:11px;font-weight:700;color:var(--primary);text-align:center}
+
+/* ──────────────────────── */
+/* PRINT / PDF              */
+/* ──────────────────────── */
+@media print {
+  body{background:#fff}
+  .app-header{position:static;box-shadow:none}
+  .tabs-nav,.export-bar,.no-print{display:none!important}
+  .tab-panel{display:block!important}
+  .tab-panel:not(.print-active){display:none!important}
+  .card{box-shadow:none;break-inside:avoid}
+  .obj-card{break-inside:avoid}
+  .obj-body{display:block!important}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .q{print-color-adjust:exact}
+  .bubble{print-color-adjust:exact}
+}
+
+/* ── misc ── */
+.divider{height:1px;background:var(--border);margin:12px 0}
+.mt8{margin-top:8px}
+.mt14{margin-top:14px}
+.txt-muted{color:var(--text3);font-size:11px}
+.flex-center{display:flex;align-items:center;gap:8px}
+.scrollable{max-height:280px;overflow-y:auto}
+</style>
+</head>
+<body>
+
+<!-- APP HEADER -->
+<header class="app-header" id="appHeader">
+  <div class="app-brand">
+    <div class="app-title">Entretien de Développement</div>
+    <div class="app-sub">Alpineo Consulting · HR Ops Specialist Track</div>
+  </div>
+  <div class="header-chips">
+    <span class="meta-chip">👤 <input id="meta-name" value="Lou" style="width:100px" /></span>
+    <span class="meta-chip">📅 <select id="meta-trim">
+      <option>T1 — Sept. 2026</option><option>T2 — Jan. 2027</option>
+      <option>T3 — Avr. 2027</option><option>T4 — Juil. 2027</option>
+    </select></span>
+    <span class="meta-chip">🗓 <input type="date" id="meta-date" /></span>
+  </div>
+</header>
+
+<!-- TABS -->
+<nav class="tabs-nav no-print">
+  <button class="tab-btn active" onclick="goTab('matrix',this)">
+    <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1" y="1" width="6" height="6" rx="1.5"/><rect x="9" y="1" width="6" height="6" rx="1.5"/><rect x="1" y="9" width="6" height="6" rx="1.5"/><rect x="9" y="9" width="6" height="6" rx="1.5"/></svg>
+    Matrice Skill / Will
+  </button>
+  <button class="tab-btn" onclick="goTab('questionnaire',this)">
+    <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 4h12M2 8h8M2 12h10"/></svg>
+    Questionnaire trimestriel
+  </button>
+  <button class="tab-btn" onclick="goTab('synthesis',this)">
+    <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 11l3-3 3 3 4-6"/><circle cx="8" cy="14" r="1"/></svg>
+    Synthèse
+  </button>
+</nav>
+
+<main class="main">
+
+<!-- ╔═══════════════════════╗ -->
+<!-- ║  TAB : MATRICE        ║ -->
+<!-- ╚═══════════════════════╝ -->
+<div class="tab-panel active" id="tab-matrix">
+
+  <div class="export-bar no-print">
+    <button class="btn btn-outline" onclick="exportTabPDF('matrix')">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 12h10M8 3v7"/><path d="M5 9l3 3 3-3"/></svg>
+      Exporter cette page en PDF
+    </button>
+  </div>
+
+  <div class="card">
+    <div class="card-hd">
+      <span class="card-title">Matrice Skill × Will — Positionnement des compétences</span>
+      <div class="flex-center no-print">
+        <div class="trim-chips" id="trimChips">
+          <div class="trim-chip active" onclick="setTrim(0,this)">T1</div>
+          <div class="trim-chip" onclick="setTrim(1,this)">T2</div>
+          <div class="trim-chip" onclick="setTrim(2,this)">T3</div>
+          <div class="trim-chip" onclick="setTrim(3,this)">T4</div>
+        </div>
+        <button class="btn btn-primary" onclick="openModal()">+ Ajouter</button>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="matrix-layout">
+
+        <!-- MATRIX -->
+        <div>
+          <div class="matrix-wrap">
+            <div class="axis-y-wrap"><span class="axis-y-label">Skill (Compétence) ↑</span></div>
+            <div class="matrix-grid" id="matrixGrid">
+              <div class="q q-bl"><div class="q-lbl">Former<span class="q-desc">Accompagner, structurer</span></div></div>
+              <div class="q q-br"><div class="q-lbl">Développer<span class="q-desc">Coacher, stimuler</span></div></div>
+              <div class="q q-tl"><div class="q-lbl">Remotiver<span class="q-desc">Redonner du sens</span></div></div>
+              <div class="q q-tr"><div class="q-lbl">Déléguer ✓<span class="q-desc">Faire confiance</span></div></div>
+              <div class="mdiv-h"></div>
+              <div class="mdiv-v"></div>
+            </div>
+            <div class="axis-x-wrap"><span class="axis-x-label">Will (Motivation) →</span></div>
+          </div>
+          <div class="axis-ends"><span>← Faible motivation</span><span>Forte motivation →</span></div>
+        </div>
+
+        <!-- SIDEBAR -->
+        <div class="matrix-sidebar">
+          <div class="card" style="padding:14px">
+            <div class="sec-title">Légende — Scope</div>
+            <div style="display:flex;flex-direction:column;gap:6px">
+              <div class="legend-item"><span class="leg-dot" style="background:var(--fr)"></span>Scope France</div>
+              <div class="legend-item"><span class="leg-dot" style="background:var(--ch)"></span>Scope Suisse</div>
+              <div class="legend-item"><span class="leg-dot" style="background:var(--tx)"></span>Transversal</div>
+            </div>
+            <div class="divider"></div>
+            <div class="sec-title">Quadrants</div>
+            <div style="display:flex;flex-direction:column;gap:4px">
+              <div class="q-legend-row"><div class="q-swatch" style="background:#D1FAE5;border:1px solid #6EE7B7"></div><span>Déléguer — Excellence</span></div>
+              <div class="q-legend-row"><div class="q-swatch" style="background:#DBEAFE;border:1px solid #93C5FD"></div><span>Développer — Haut potentiel</span></div>
+              <div class="q-legend-row"><div class="q-swatch" style="background:#FEF3C7;border:1px solid #FCD34D"></div><span>Remotiver — Compétent démotivé</span></div>
+              <div class="q-legend-row"><div class="q-swatch" style="background:#FEE2E2;border:1px solid #FCA5A5"></div><span>Former — Priorité développement</span></div>
+            </div>
+          </div>
+          <div class="card" style="padding:14px">
+            <div class="sec-title">Compétences positionnées</div>
+            <div id="compList" class="scrollable"></div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ╔═══════════════════════╗ -->
+<!-- ║  TAB : QUESTIONNAIRE  ║ -->
+<!-- ╚═══════════════════════╝ -->
+<div class="tab-panel" id="tab-questionnaire">
+  <div class="export-bar no-print">
+    <button class="btn btn-outline" onclick="exportTabPDF('questionnaire')">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 12h10M8 3v7"/><path d="M5 9l3 3 3-3"/></svg>
+      Exporter cette page en PDF
+    </button>
+  </div>
+
+  <div class="card" style="margin-bottom:14px">
+    <div class="card-hd"><span class="card-title">Informations de l'entretien</span></div>
+    <div class="card-body">
+      <div class="q-meta-grid">
+        <div class="field-group"><label class="field-label">Collaboratrice</label><input class="field-input" id="qCollab" value="Lou"/></div>
+        <div class="field-group"><label class="field-label">Manager</label><input class="field-input" id="qManager" value="Alexandre DUPRAZ"/></div>
+        <div class="field-group"><label class="field-label">Trimestre</label>
+          <select class="field-input" id="qTrim"><option>T1 — Septembre 2026</option><option>T2 — Janvier 2027</option><option>T3 — Avril 2027</option><option>T4 — Juillet 2027</option></select></div>
+        <div class="field-group"><label class="field-label">Date de l'entretien</label><input type="date" class="field-input" id="qDate"/></div>
+        <div class="field-group"><label class="field-label">Lieu</label><input class="field-input" id="qLieu" value="Genève / Paris"/></div>
+        <div class="field-group"><label class="field-label">Format</label>
+          <select class="field-input" id="qFormat"><option>Présentiel</option><option>Visioconférence</option><option>Hybride</option></select></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="objList"></div>
+
+  <div class="no-print" style="display:flex;justify-content:flex-end;margin-top:8px">
+    <button class="btn btn-primary" onclick="addObj()">+ Ajouter un objectif</button>
+  </div>
+</div>
+
+<!-- ╔═══════════════════════╗ -->
+<!-- ║  TAB : SYNTHESE       ║ -->
+<!-- ╚═══════════════════════╝ -->
+<div class="tab-panel" id="tab-synthesis">
+  <div class="export-bar no-print">
+    <button class="btn btn-outline" onclick="exportTabPDF('synthesis')">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 12h10M8 3v7"/><path d="M5 9l3 3 3-3"/></svg>
+      Exporter cette page en PDF
+    </button>
+    <button class="btn btn-primary" onclick="exportAllPDF()">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 2h8a1 1 0 011 1v10a1 1 0 01-1 1H4a1 1 0 01-1-1V3a1 1 0 011-1z"/><path d="M6 6h4M6 9h4M6 12h2"/></svg>
+      Exporter tout l'entretien en PDF
+    </button>
+  </div>
+
+  <div class="kpi-row" id="synthKPIs"></div>
+
+  <div class="synth-grid">
+    <div class="card"><div class="card-hd"><span class="card-title">Bilan des objectifs</span></div><div class="card-body" id="synthObjBilan"></div></div>
+    <div class="card"><div class="card-hd"><span class="card-title">Profil de compétences</span></div><div class="card-body"><div class="radar-wrap"><canvas id="radarChart"></canvas></div></div></div>
+    <div class="card"><div class="card-hd"><span class="card-title">✅ Points forts identifiés</span></div>
+      <div class="card-body">
+        <div id="synthPointsForts"></div>
+        <textarea class="notes-area mt8 no-print" id="notesPointsForts" placeholder="Observations complémentaires sur les points forts…"></textarea>
+        <div class="print-notes" id="printNotesPointsForts" style="display:none"></div>
+      </div>
+    </div>
+    <div class="card"><div class="card-hd"><span class="card-title">🎯 Axes de développement</span></div>
+      <div class="card-body">
+        <div id="synthAxes"></div>
+        <textarea class="notes-area mt8 no-print" id="notesAxes" placeholder="Plan d'action sur les axes prioritaires…"></textarea>
+        <div class="print-notes" id="printNotesAxes" style="display:none"></div>
+      </div>
+    </div>
+    <div class="card synth-full"><div class="card-hd"><span class="card-title">📋 Plan d'action — Prochaine période</span></div><div class="card-body" id="synthPlan"></div></div>
+    <div class="card synth-full"><div class="card-hd"><span class="card-title">📝 Notes générales de l'entretien</span></div>
+      <div class="card-body">
+        <textarea class="notes-area" id="globalNotes" placeholder="Contexte, observations, points discutés en dehors des objectifs formels…" style="min-height:110px"></textarea>
+      </div>
+    </div>
+    <div class="card synth-full" id="gngCard" style="display:none">
+      <div class="card-hd"><span class="card-title">🏁 Évaluation Go / No-Go — VIE Suisse</span></div>
+      <div class="card-body">
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:12px">
+          <div class="field-group"><label class="field-label">Décision</label>
+            <select class="field-input" id="gngDecision"><option value="">-- Choisir --</option><option value="go">✅ GO — VIE validé</option><option value="no-go">❌ NO-GO — Prolongation France</option><option value="cond">⚠️ GO conditionnel</option></select></div>
+          <div class="field-group"><label class="field-label">Date de décision</label><input type="date" class="field-input" id="gngDate"/></div>
+          <div class="field-group"><label class="field-label">Démarrage VIE prévu</label><input type="date" class="field-input" id="gngStart"/></div>
+        </div>
+        <textarea class="notes-area" id="gngNotes" placeholder="Justification de la décision, conditions, engagements…"></textarea>
+      </div>
+    </div>
+  </div>
+</div>
+
+</main>
+
+<!-- ╔══════════════╗ -->
+<!-- ║  MODAL COMP  ║ -->
+<!-- ╚══════════════╝ -->
+<div class="modal-bg" id="modalBg">
+  <div class="modal">
+    <div class="modal-title" id="modalTitle">Ajouter une compétence</div>
+    <div style="display:flex;flex-direction:column;gap:12px">
+      <div class="field-group"><label class="field-label">Nom de la compétence</label><input class="field-input" id="mName" placeholder="ex: Paie Silae — mécanismes de calcul" /></div>
+      <div class="modal-grid2">
+        <div class="field-group"><label class="field-label">Scope</label>
+          <select class="field-input" id="mScope"><option value="fr">🇫🇷 France</option><option value="ch">🇨🇭 Suisse</option><option value="tx">🔀 Transversal</option></select></div>
+        <div class="field-group"><label class="field-label">Code court (3-4 car.)</label><input class="field-input" id="mCode" placeholder="PAY" maxlength="4" style="text-transform:uppercase"/></div>
+      </div>
+      <div class="modal-grid2">
+        <div class="field-group range-wrap"><label class="field-label">Skill — Niveau <span class="range-val" id="mSkillVal">2.0</span>/4</label>
+          <input type="range" id="mSkill" min="0" max="4" step="0.5" value="2" style="width:100%;accent-color:var(--primary)" oninput="document.getElementById('mSkillVal').textContent=parseFloat(this.value).toFixed(1)"/>
+          <div class="range-ends"><span>0 — Débutant</span><span>4 — Expert</span></div></div>
+        <div class="field-group range-wrap"><label class="field-label">Will — Motivation <span class="range-val" id="mWillVal">2.0</span>/4</label>
+          <input type="range" id="mWill" min="0" max="4" step="0.5" value="2" style="width:100%;accent-color:var(--green)" oninput="document.getElementById('mWillVal').textContent=parseFloat(this.value).toFixed(1)"/>
+          <div class="range-ends"><span>0 — Faible</span><span>4 — Fort</span></div></div>
+      </div>
+      <div class="field-group"><label class="field-label">Notes (optionnel)</label><input class="field-input" id="mNotes" placeholder="Observations, contexte, source d'évaluation…"/></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal()">Annuler</button>
+      <button class="btn btn-primary" onclick="saveComp()">Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════
+
+let activeTrim = 0;
+let editingId = null;
+let radarInst = null;
+
+// Competencies [T1][T2][T3][T4]
+const comps = [
+  [
+    {id:1,name:"Onboarding / Offboarding France",code:"ONB",scope:"fr",skill:3,will:3.5,notes:"Maîtrise les processus opérationnels"},
+    {id:2,name:"Paie Silae — mécanismes",code:"PAY",scope:"fr",skill:1,will:2.5,notes:"Gap critique — priorité T1"},
+    {id:3,name:"Droit Syntec IDCC 1486",code:"DRT",scope:"fr",skill:1.5,will:2.5,notes:"Comprend les règles sans le raisonnement derrière"},
+    {id:4,name:"Documents de sortie",code:"SRT",scope:"fr",skill:2.5,will:3,notes:"Exécute correctement"},
+    {id:5,name:"Permis de travail CH",code:"PRM",scope:"ch",skill:2.5,will:3,notes:"Démarches correctes, manque de recul"},
+    {id:6,name:"AVS / LPP / LAA déclarations",code:"AVS",scope:"ch",skill:2,will:3,notes:"Déclarations OK, sens à développer"},
+    {id:7,name:"FIDEV — cycles paie CH",code:"FDV",scope:"ch",skill:1,will:2.5,notes:"Gap critique — priorité T1"},
+    {id:8,name:"Suivi consultants en mission",code:"SUV",scope:"tx",skill:1.5,will:2,notes:"À confirmer: motivation vs zone de confort"},
+    {id:9,name:"Ownership dossiers complexes",code:"OWN",scope:"tx",skill:1.5,will:2.5,notes:"Tendance à attendre validation"},
+    {id:10,name:"Communication professionnelle",code:"COM",scope:"tx",skill:3,will:3.5,notes:"Point fort naturel"},
+    {id:11,name:"Lucca HRIS",code:"LCC",scope:"tx",skill:0.5,will:3,notes:"Pas encore déployé — formation à venir"},
+  ],
+  [],[],[]
+];
+// Fill T2/T3/T4 from T1
+for(let t=1;t<=3;t++) comps[t] = comps[0].map(c=>({...c}));
+
+// Default objectives
+let objs = [
+  {id:1,title:"Comprendre les mécanismes de la paie Silae",cat:"Hard Skill — France",desc:"Être capable d'expliquer les charges sociales, les absences et les bulletins dans Silae.",status:"nouveau",resp:"",diff:"",nextObj:"",deadline:""},
+  {id:2,title:"Maîtriser un cycle de paie FIDEV en autonomie",cat:"Hard Skill — Suisse",desc:"Suivre un cycle complet de paie suisse de A à Z, sans validation préalable.",status:"nouveau",resp:"",diff:"",nextObj:"",deadline:""},
+  {id:3,title:"Réaliser 3 déclarations SUVA / FER en autonomie",cat:"Hard Skill — Suisse",desc:"Gérer des déclarations accident et maladie seule, avec les bons organismes.",status:"nouveau",resp:"",diff:"",nextObj:"",deadline:""},
+  {id:4,title:"Conduire 5 points RH consultants sans manager",cat:"Soft Skill — Relation",desc:"Animer des entretiens RH avec les consultants en mission sans supervision directe.",status:"nouveau",resp:"",diff:"",nextObj:"",deadline:""},
+  {id:5,title:"Prendre en charge 2 dossiers complexes de A à Z",cat:"Soft Skill — Ownership",desc:"Gérer deux dossiers RH complets (onboarding, contrat, suivi, sortie) sans relance.",status:"nouveau",resp:"",diff:"",nextObj:"",deadline:""},
+  {id:6,title:"Comprendre la Syntec IDCC 1486",cat:"Hard Skill — France",desc:"Expliquer les classifications, le forfait jours et les primes Syntec avec le raisonnement juridique.",status:"nouveau",resp:"",diff:"",nextObj:"",deadline:""},
+];
+
+// ═══════════════════════════════════════════════
+// TABS
+// ═══════════════════════════════════════════════
+function goTab(name, btn) {
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  btn.classList.add('active');
+  if(name==='synthesis') buildSynthesis();
+}
+
+// ═══════════════════════════════════════════════
+// MATRIX
+// ═══════════════════════════════════════════════
+function renderMatrix() {
+  const grid = document.getElementById('matrixGrid');
+  grid.querySelectorAll('.bubble,.btip').forEach(b=>b.remove());
+  comps[activeTrim].forEach(c => {
+    const b = document.createElement('div');
+    b.className = `bubble ${c.scope}`;
+    b.textContent = c.code;
+    b.dataset.id = c.id;
+    b.style.left = (c.will/4*100)+'%';
+    b.style.top = ((1-c.skill/4)*100)+'%';
+    makeDraggable(b, c);
+    b.addEventListener('dblclick', e=>{e.stopPropagation();openEditModal(c.id)});
+    b.addEventListener('mouseenter', e=>showTip(e,c,b));
+    b.addEventListener('mouseleave', ()=>grid.querySelectorAll('.btip').forEach(t=>t.remove()));
+    grid.appendChild(b);
+  });
+  renderCompList();
+}
+
+function makeDraggable(el, comp) {
+  let drag=false, sx,sy,sl,st;
+  el.addEventListener('mousedown', e=>{
+    if(e.detail===2) return;
+    drag=true; sx=e.clientX; sy=e.clientY;
+    sl=parseFloat(el.style.left); st=parseFloat(el.style.top);
+    e.preventDefault();
+    const mv=e=>{
+      if(!drag) return;
+      const g=document.getElementById('matrixGrid');
+      const nl=Math.max(0,Math.min(100,sl+(e.clientX-sx)/g.offsetWidth*100));
+      const nt=Math.max(0,Math.min(100,st+(e.clientY-sy)/g.offsetHeight*100));
+      el.style.left=nl+'%'; el.style.top=nt+'%';
+      comp.will=+((nl/100)*4).toFixed(2); comp.skill=+((1-nt/100)*4).toFixed(2);
+    };
+    const up=()=>{drag=false;document.removeEventListener('mousemove',mv);document.removeEventListener('mouseup',up);renderCompList()};
+    document.addEventListener('mousemove',mv); document.addEventListener('mouseup',up);
+  });
+}
+
+function showTip(e,c,el) {
+  const g=document.getElementById('matrixGrid');
+  g.querySelectorAll('.btip').forEach(t=>t.remove());
+  const t=document.createElement('div');
+  t.className='btip';
+  t.innerHTML=`<strong>${c.name}</strong><br>Skill: ${c.skill.toFixed(1)}/4 · Will: ${c.will.toFixed(1)}/4${c.notes?'<br><em style="color:#94A3B8">'+c.notes+'</em>':''}`;
+  t.style.left=el.style.left; t.style.top=`calc(${el.style.top} - 20px)`;
+  g.appendChild(t);
+}
+
+function renderCompList() {
+  const list=document.getElementById('compList');
+  list.innerHTML='';
+  comps[activeTrim].forEach(c=>{
+    const d=document.createElement('div');
+    d.className='comp-item';
+    d.innerHTML=`<span class="comp-code-dot ${c.scope}">${c.code}</span><span class="comp-item-name" title="${c.name}">${c.name}</span><span class="comp-item-score">S:${c.skill.toFixed(1)} W:${c.will.toFixed(1)}</span><div class="comp-actions no-print"><button class="btn btn-ghost" style="padding:3px 5px;font-size:11px" onclick="openEditModal(${c.id})">✏️</button><button class="btn btn-ghost" style="padding:3px 5px;font-size:11px" onclick="delComp(${c.id})">🗑</button></div>`;
+    list.appendChild(d);
+  });
+}
+
+function setTrim(idx, el) {
+  activeTrim=idx;
+  document.querySelectorAll('.trim-chip').forEach(c=>c.classList.remove('active'));
+  el.classList.add('active');
+  renderMatrix();
+}
+
+// Modal
+function openModal() {
+  editingId=null;
+  document.getElementById('modalTitle').textContent='Ajouter une compétence';
+  ['mName','mCode','mNotes'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('mScope').value='fr';
+  document.getElementById('mSkill').value=2; document.getElementById('mSkillVal').textContent='2.0';
+  document.getElementById('mWill').value=2; document.getElementById('mWillVal').textContent='2.0';
+  document.getElementById('modalBg').classList.add('open');
+}
+function openEditModal(id) {
+  const c=comps[activeTrim].find(x=>x.id===id); if(!c) return;
+  editingId=id;
+  document.getElementById('modalTitle').textContent='Modifier la compétence';
+  document.getElementById('mName').value=c.name;
+  document.getElementById('mCode').value=c.code;
+  document.getElementById('mScope').value=c.scope;
+  document.getElementById('mSkill').value=c.skill; document.getElementById('mSkillVal').textContent=c.skill.toFixed(1);
+  document.getElementById('mWill').value=c.will; document.getElementById('mWillVal').textContent=c.will.toFixed(1);
+  document.getElementById('mNotes').value=c.notes||'';
+  document.getElementById('modalBg').classList.add('open');
+}
+function closeModal() { document.getElementById('modalBg').classList.remove('open'); }
+function saveComp() {
+  const name=document.getElementById('mName').value.trim();
+  if(!name){alert('Veuillez saisir un nom.');return;}
+  const code=(document.getElementById('mCode').value.trim()||name.slice(0,3)).toUpperCase();
+  const scope=document.getElementById('mScope').value;
+  const skill=parseFloat(document.getElementById('mSkill').value);
+  const will=parseFloat(document.getElementById('mWill').value);
+  const notes=document.getElementById('mNotes').value.trim();
+  if(editingId) {
+    const c=comps[activeTrim].find(x=>x.id===editingId);
+    if(c) Object.assign(c,{name,code,scope,skill,will,notes});
+  } else {
+    comps[activeTrim].push({id:Date.now(),name,code,scope,skill,will,notes});
+  }
+  closeModal(); renderMatrix();
+}
+function delComp(id) {
+  if(!confirm('Supprimer cette compétence ?')) return;
+  const arr=comps[activeTrim]; const i=arr.findIndex(c=>c.id===id);
+  if(i!==-1) arr.splice(i,1);
+  renderMatrix();
+}
+
+// ═══════════════════════════════════════════════
+// QUESTIONNAIRE
+// ═══════════════════════════════════════════════
+const statusMap = {
+  'nouveau':'s-nouveau','atteint':'s-atteint','en-cours':'s-en-cours',
+  'partiel':'s-partiel','non-atteint':'s-non-atteint'
+};
+const statusLbl = {
+  'nouveau':'🆕 Nouveau','atteint':'✅ Atteint','en-cours':'🔄 En cours',
+  'partiel':'⚠️ Partiel','non-atteint':'❌ Non atteint'
+};
+
+function renderObjs() {
+  const el=document.getElementById('objList');
+  el.innerHTML='';
+  objs.forEach((o,i)=>{
+    const card=document.createElement('div');
+    card.className='obj-card open';
+    card.id='oc'+o.id;
+    card.innerHTML=`
+      <div class="obj-card-hd" onclick="toggleObj(${o.id})">
+        <div class="obj-num">${i+1}</div>
+        <div class="obj-title">${o.title}</div>
+        <span class="obj-cat no-print">${o.cat}</span>
+        <span class="status-badge ${statusMap[o.status]}" id="sb${o.id}">${statusLbl[o.status]}</span>
+        <span class="obj-chevron no-print">▾</span>
+      </div>
+      <div class="obj-body">
+        <div class="obj-status-row">
+          <span style="font-size:12px;font-weight:600;color:var(--text2)">Statut :</span>
+          <select class="field-input" style="width:210px;padding:4px 28px 4px 10px;font-size:12px" onchange="setObjStatus(${o.id},this.value)">
+            <option value="nouveau" ${o.status==='nouveau'?'selected':''}>🆕 Nouveau</option>
+            <option value="en-cours" ${o.status==='en-cours'?'selected':''}>🔄 En cours</option>
+            <option value="atteint" ${o.status==='atteint'?'selected':''}>✅ Atteint</option>
+            <option value="partiel" ${o.status==='partiel'?'selected':''}>⚠️ Partiellement atteint</option>
+            <option value="non-atteint" ${o.status==='non-atteint'?'selected':''}>❌ Non atteint</option>
+          </select>
+          <button class="btn btn-danger no-print" style="margin-left:auto" onclick="delObj(${o.id})">🗑 Supprimer</button>
+        </div>
+        <div class="obj-section">
+          <div class="obj-sec-label">📝 Bilan — Qu'est-ce qui a été accompli ce trimestre ?</div>
+          <textarea class="field-input" rows="3" placeholder="Décrivez concrètement ce qui a été réalisé…" onchange="updObj(${o.id},'resp',this.value)">${o.resp}</textarea>
+        </div>
+        <div class="obj-section">
+          <div class="obj-sec-label">⚠️ Difficultés rencontrées</div>
+          <textarea class="field-input" rows="2" placeholder="Obstacles, blocages, points de résistance identifiés…" onchange="updObj(${o.id},'diff',this.value)">${o.diff}</textarea>
+        </div>
+        <div class="obj-section">
+          <div class="obj-sec-label">🎯 Objectif renouvelé & Deadline</div>
+          <div class="obj-grid2">
+            <input class="field-input" placeholder="Reformuler ou définir l'objectif pour le prochain trimestre…" value="${o.nextObj}" onchange="updObj(${o.id},'nextObj',this.value)" />
+            <input type="date" class="field-input" value="${o.deadline}" onchange="updObj(${o.id},'deadline',this.value)" />
+          </div>
+        </div>
+      </div>`;
+    el.appendChild(card);
+  });
+}
+
+function toggleObj(id) { document.getElementById('oc'+id).classList.toggle('open'); }
+
+function setObjStatus(id, val) {
+  const o=objs.find(x=>x.id===id); if(o) o.status=val;
+  const el=document.getElementById('sb'+id);
+  el.className='status-badge '+statusMap[val]; el.textContent=statusLbl[val];
+}
+function updObj(id, field, val) { const o=objs.find(x=>x.id===id); if(o) o[field]=val; }
+function addObj() {
+  const id=Date.now();
+  objs.push({id,title:"Nouvel objectif",cat:"À définir",desc:"",status:"nouveau",resp:"",diff:"",nextObj:"",deadline:""});
+  renderObjs();
+  document.getElementById('oc'+id)?.scrollIntoView({behavior:'smooth',block:'start'});
+}
+function delObj(id) {
+  if(!confirm('Supprimer cet objectif ?')) return;
+  objs=objs.filter(o=>o.id!==id); renderObjs();
+}
+
+// ═══════════════════════════════════════════════
+// SYNTHESIS
+// ═══════════════════════════════════════════════
+function buildSynthesis() {
+  const total=objs.length;
+  const att=objs.filter(o=>o.status==='atteint').length;
+  const enc=objs.filter(o=>o.status==='en-cours').length;
+  const na=objs.filter(o=>o.status==='non-atteint').length;
+
+  document.getElementById('synthKPIs').innerHTML=`
+    <div class="kpi-card"><div class="kpi-val" style="color:var(--primary)">${total}</div><div class="kpi-lbl">Objectifs</div></div>
+    <div class="kpi-card"><div class="kpi-val" style="color:var(--green)">${att}</div><div class="kpi-lbl">Atteints</div></div>
+    <div class="kpi-card"><div class="kpi-val" style="color:var(--amber)">${enc}</div><div class="kpi-lbl">En cours</div></div>
+    <div class="kpi-card"><div class="kpi-val" style="color:var(--red)">${na}</div><div class="kpi-lbl">Non atteints</div></div>`;
+
+  const bilan=document.getElementById('synthObjBilan');
+  bilan.innerHTML=objs.map((o,i)=>`<div class="obj-sum-row"><div class="obj-sum-num">${i+1}</div><div class="obj-sum-title">${o.title}</div><span class="status-badge ${statusMap[o.status]}">${statusLbl[o.status]}</span></div>`).join('');
+
+  // Radar
+  const c=comps[activeTrim];
+  const frAvg=avg(c.filter(x=>x.scope==='fr'));
+  const chAvg=avg(c.filter(x=>x.scope==='ch'));
+  const procAvg=avg(c.filter(x=>['ONB','SRT','PRM'].includes(x.code)));
+  const ownAvg=avg(c.filter(x=>x.code==='OWN'||x.code==='SUV'));
+  const comAvg=avg(c.filter(x=>x.code==='COM'));
+  const toolAvg=avg(c.filter(x=>['LCC','FDV','PAY'].includes(x.code)));
+
+  if(radarInst) radarInst.destroy();
+  radarInst=new Chart(document.getElementById('radarChart').getContext('2d'),{
+    type:'radar',
+    data:{
+      labels:['France','Suisse','Process','Ownership','Communication','HRIS/Outils'],
+      datasets:[
+        {label:'Niveau actuel',data:[frAvg,chAvg,procAvg,ownAvg,comAvg,toolAvg],fill:true,backgroundColor:'rgba(37,99,235,.12)',borderColor:'#2563EB',pointBackgroundColor:'#2563EB',pointRadius:4,borderWidth:2},
+        {label:'Cible HR Ops',data:[3.5,3.5,3.5,3.5,4,3],fill:false,borderColor:'#059669',borderDash:[6,4],pointRadius:3,borderWidth:1.5,backgroundColor:'transparent'}
+      ]
+    },
+    options:{responsive:true,maintainAspectRatio:false,scales:{r:{min:0,max:4,ticks:{stepSize:1,font:{size:10}},pointLabels:{font:{size:10}},grid:{color:'#E2E8F0'}}},plugins:{legend:{position:'bottom',labels:{font:{size:11}}}}}
+  });
+
+  const pf=c.filter(x=>x.skill>=2.5).sort((a,b)=>b.skill-a.skill).slice(0,4);
+  document.getElementById('synthPointsForts').innerHTML=pf.map(x=>`<div class="action-item"><div class="action-bullet" style="background:var(--green)"></div><div><strong>${x.name}</strong> <span class="txt-muted">(${x.skill.toFixed(1)}/4)</span>${x.notes?'<br><span class="txt-muted">'+x.notes+'</span>':''}</div></div>`).join('');
+
+  const ax=c.filter(x=>x.skill<2.5).sort((a,b)=>a.skill-b.skill).slice(0,5);
+  document.getElementById('synthAxes').innerHTML=ax.map(x=>`<div class="action-item"><div class="action-bullet" style="background:var(--amber)"></div><div><strong>${x.name}</strong> <span class="txt-muted">Skill ${x.skill.toFixed(1)}/4 · Will ${x.will.toFixed(1)}/4</span>${x.notes?'<br><span class="txt-muted">'+x.notes+'</span>':''}</div></div>`).join('');
+
+  const actions=objs.filter(o=>o.nextObj);
+  const planEl=document.getElementById('synthPlan');
+  planEl.innerHTML=actions.length
+    ? actions.map(a=>`<div class="action-item"><div class="action-bullet"></div><div style="flex:1"><div style="font-weight:600;font-size:12px">${a.nextObj}</div>${a.deadline?'<div class="txt-muted">Deadline : '+new Date(a.deadline).toLocaleDateString('fr-FR',{day:'2-digit',month:'long',year:'numeric'})+'</div>':''}</div></div>`).join('')
+    : '<p class="txt-muted" style="padding:8px 0">Aucune action définie. Renseignez les objectifs dans l\'onglet Questionnaire.</p>';
+
+  const isT4=document.getElementById('qTrim').value.includes('T4');
+  document.getElementById('gngCard').style.display=isT4?'block':'none';
+}
+
+function avg(arr) { return arr.length ? Math.min(4, arr.reduce((s,c)=>s+c.skill,0)/arr.length) : 0; }
+
+// ═══════════════════════════════════════════════
+// PDF EXPORT
+// ═══════════════════════════════════════════════
+function pdfMeta() {
+  const name=document.getElementById('meta-name').value||'Collaborateur';
+  const trim=document.getElementById('meta-trim').value||'T1';
+  const d=document.getElementById('meta-date').value;
+  const date=d ? new Date(d).toLocaleDateString('fr-FR') : new Date().toLocaleDateString('fr-FR');
+  return {name,trim,date};
+}
+
+function makePdfHeader({name,trim,date}, subtitle='') {
+  const h=document.createElement('div');
+  h.style.cssText='display:flex;align-items:center;justify-content:space-between;padding:16px 0 14px;border-bottom:3px solid #2563EB;margin-bottom:22px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif';
+  h.innerHTML=`<div><div style="font-size:20px;font-weight:800;color:#1E293B;letter-spacing:-.025em">Entretien de Développement</div><div style="font-size:11px;color:#94A3B8;margin-top:2px">Alpineo Consulting · HR Ops Specialist Track${subtitle?' · '+subtitle:''}</div></div><div style="text-align:right;font-size:12px;color:#475569"><div style="font-size:14px;font-weight:700;color:#1E293B">${name}</div><div>${trim} · ${date}</div></div>`;
+  return h;
+}
+
+function makePdfWrap(header) {
+  const w=document.createElement('div');
+  w.style.cssText='font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;font-size:13px;color:#1E293B;background:#fff;padding:24px 28px;';
+  w.appendChild(header);
+  return w;
+}
+
+const PDF_OPTS = (filename) => ({
+  margin:[8,8,8,8],
+  filename,
+  image:{type:'jpeg',quality:0.95},
+  html2canvas:{scale:2,useCORS:true,logging:false,backgroundColor:'#ffffff'},
+  jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},
+  pagebreak:{mode:['avoid-all','css']},
+});
+
+async function exportTabPDF(tab) {
+  const meta=pdfMeta();
+  const titles={matrix:'Matrice Skill × Will',questionnaire:'Questionnaire Trimestriel',synthesis:'Synthèse'};
+  const src=document.getElementById('tab-'+tab);
+
+  // Expand all obj-cards for questionnaire
+  const expanded=[];
+  if(tab==='questionnaire') {
+    src.querySelectorAll('.obj-card:not(.open)').forEach(c=>{c.classList.add('open');expanded.push(c)});
+  }
+
+  const clone=src.cloneNode(true);
+  clone.querySelectorAll('.no-print,.export-bar').forEach(e=>e.remove());
+  clone.querySelectorAll('.obj-body').forEach(e=>e.style.display='block');
+
+  // Replace chart canvas with image
+  const canvas=document.getElementById('radarChart');
+  if(canvas) {
+    clone.querySelectorAll('#radarChart').forEach(c=>{
+      const img=document.createElement('img');
+      img.src=canvas.toDataURL('image/png');
+      img.style.cssText='width:100%;height:270px;object-fit:contain;display:block';
+      c.parentNode.replaceChild(img,c);
+    });
+  }
+
+  const header=makePdfHeader(meta, titles[tab]);
+  const wrap=makePdfWrap(header);
+  wrap.appendChild(clone);
+  wrap.style.position='fixed'; wrap.style.left='-9999px'; wrap.style.top='0';
+  document.body.appendChild(wrap);
+
+  try {
+    await html2pdf().set(PDF_OPTS(`${titles[tab].replace(/\s/g,'_')}_${meta.name.replace(/\s/g,'_')}_${meta.trim.split(' ')[0]}.pdf`)).from(wrap).save();
+  } finally {
+    document.body.removeChild(wrap);
+    expanded.forEach(c=>c.classList.remove('open'));
+  }
+}
+
+async function exportAllPDF() {
+  const meta=pdfMeta();
+
+  // Ensure all obj-cards open
+  document.querySelectorAll('#objList .obj-card').forEach(c=>c.classList.add('open'));
+
+  const sections=[
+    {id:'tab-matrix',label:'1 — Matrice Skill × Will'},
+    {id:'tab-questionnaire',label:'2 — Questionnaire Trimestriel'},
+    {id:'tab-synthesis',label:'3 — Synthèse'},
+  ];
+
+  const mainHeader=makePdfHeader(meta,'Document complet');
+  mainHeader.style.marginBottom='30px';
+  const wrap=makePdfWrap(mainHeader);
+
+  const canvas=document.getElementById('radarChart');
+
+  sections.forEach((s,i)=>{
+    const secTitle=document.createElement('div');
+    secTitle.style.cssText=`font-size:15px;font-weight:800;color:#2563EB;padding:14px 0 8px;border-top:1.5px solid #E2E8F0;margin-top:${i===0?'0':'8px'};page-break-before:${i===0?'auto':'always'}`;
+    secTitle.textContent=s.label;
+    wrap.appendChild(secTitle);
+
+    const src=document.getElementById(s.id);
+    const clone=src.cloneNode(true);
+    clone.querySelectorAll('.no-print,.export-bar').forEach(e=>e.remove());
+    clone.querySelectorAll('.obj-body').forEach(e=>e.style.display='block');
+
+    if(canvas) {
+      clone.querySelectorAll('#radarChart').forEach(c=>{
+        const img=document.createElement('img');
+        img.src=canvas.toDataURL('image/png');
+        img.style.cssText='width:100%;height:270px;object-fit:contain;display:block';
+        c.parentNode.replaceChild(img,c);
+      });
+    }
+    wrap.appendChild(clone);
+  });
+
+  wrap.style.position='fixed'; wrap.style.left='-9999px'; wrap.style.top='0';
+  document.body.appendChild(wrap);
+
+  try {
+    await html2pdf().set(PDF_OPTS(`Entretien_Complet_${meta.name.replace(/\s/g,'_')}_${meta.trim.split(' ')[0]}.pdf`)).from(wrap).save();
+  } finally {
+    document.body.removeChild(wrap);
+  }
+}
+
+// ═══════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════
+const today=new Date().toISOString().split('T')[0];
+document.getElementById('meta-date').value=today;
+document.getElementById('qDate').value=today;
+
+renderMatrix();
+renderObjs();
+
+document.getElementById('modalBg').addEventListener('click', e=>{if(e.target===e.currentTarget)closeModal()});
+
+// Persist textarea notes to print div
+['notesPointsForts','notesAxes'].forEach(id=>{
+  const el=document.getElementById(id);
+  const print=document.getElementById('print'+id.replace('notes','Notes'));
+  if(el&&print){
+    el.addEventListener('input',()=>{
+      print.textContent=el.value;
+      print.style.display=el.value?'block':'none';
+    });
+  }
+});
+
+// Save/load from localStorage
+function saveState() {
+  try {
+    localStorage.setItem('edd-comps', JSON.stringify(comps));
+    localStorage.setItem('edd-objs', JSON.stringify(objs));
+  } catch(e){}
+}
+function loadState() {
+  try {
+    const sc=localStorage.getItem('edd-comps');
+    const so=localStorage.getItem('edd-objs');
+    if(sc) { const loaded=JSON.parse(sc); for(let t=0;t<4;t++) if(loaded[t]) comps[t]=loaded[t]; }
+    if(so) objs=JSON.parse(so);
+  } catch(e){}
+}
+loadState();
+renderMatrix();
+renderObjs();
+// Auto-save
+setInterval(saveState, 5000);
+document.addEventListener('change', saveState);
+</script>
+</body>
+</html>
